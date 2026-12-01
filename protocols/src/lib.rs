@@ -24,6 +24,11 @@ pub const CAPABILITIES: &[&str] = &[
     "workspace.v1",
     "system.v1",
     "clipboard.v1",
+    "scene.semantic-tap.v1",
+    "scene.cognitive-transaction.v1",
+    "scene.cognitive-widget.v1",
+    "companion.v1",
+    "aether.v1",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,7 +62,15 @@ impl Role {
 
     pub fn offers(self, capability: &str) -> bool {
         match self {
-            Self::CognitiveAgent => matches!(capability, "core.v1" | "topology.v1"),
+            Self::CognitiveAgent => matches!(
+                capability,
+                "core.v1"
+                    | "topology.v1"
+                    | "scene.semantic-tap.v1"
+                    | "scene.cognitive-transaction.v1"
+                    | "scene.cognitive-widget.v1"
+                    | "companion.v1"
+            ),
             Self::SpatialApplet => matches!(
                 capability,
                 "core.v1"
@@ -84,7 +97,19 @@ impl Role {
 }
 pub fn message_capability(kind: &str) -> &'static str {
     match kind {
+        "CompanionSkin" | "CompanionPresence" | "CompanionApplied" => "companion.v1",
         "GetTopology" | "Topology" => "topology.v1",
+        "SubscribeSemanticScene" | "SemanticScene" => "scene.semantic-tap.v1",
+        "CognitiveOrbitCard" | "CognitiveOrbitDelta" | "CognitiveOrbitApplied" => {
+            "scene.cognitive-widget.v1"
+        }
+        "CognitiveTransaction"
+        | "SpatialUndo"
+        | "CognitiveApplied"
+        | "GetCognitiveView"
+        | "CognitiveView" => "scene.cognitive-transaction.v1",
+        "GetAetherTheme" | "AetherTheme" | "AetherThemeChanged" | "GetAetherPresets"
+        | "AetherPresets" | "SetAetherPreset" => "aether.v1",
         "GetSnapshot" | "Snapshot" | "StateChanged" | "WindowState" | "WindowRemoved"
         | "WindowAccepted" => "snapshot.v1",
         "GetScene" | "ScenePage" | "GetLayout" | "LayoutPage" | "DebugInput" => "debug.v1",

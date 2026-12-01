@@ -52,6 +52,23 @@ The M0 contract is implemented by these messages:
   revisions and bounded system/clipboard summaries. A revision gap requires
   another snapshot. Node trees are not replicated in these broadcasts.
   Only the window service sends `WindowState` and `WindowRemoved`.
+- `scene.semantic-tap.v1`: `SubscribeSemanticScene {}` returns one
+  `SemanticScene`, followed by change-driven events at up to 5 Hz on the same
+  connection. It carries only active-workspace semantic metadata, the active
+  theme, negotiated viewing aperture and available ray hits. No images,
+  clipboard contents or file descriptors travel on this subscription.
+- `scene.cognitive-transaction.v1`: `GetCognitiveView {}` returns the usable
+  horizontal aperture in degrees or null. `CognitiveTransaction` applies
+  spherical window placements and an optional Aether theme atomically after
+  checking live surface identity and display bounds. `SpatialUndo {}` restores
+  both parts in the same desktop frame. Success is `CognitiveApplied`.
+- `scene.cognitive-widget.v1`: `CognitiveOrbitCard` places an owned native
+  card with fixed-size text slots. `CognitiveOrbitDelta` replaces existing
+  text slots in place. The WM reclaims the card when its connection closes.
+- `aether.v1`: Shell chrome requests `GetAetherTheme {}` and
+  `GetAetherPresets {}` for the active theme and supported preset list.
+  `SetAetherPreset` takes an official preset ID. The WM emits
+  `AetherThemeChanged` with the active typed theme after a committed change.
 - `input.v1`: `InputEvent` includes target node, local coordinates, phase,
   action, interaction/capture IDs, pointer/source, monotonic nanoseconds and
   focus epoch. Capture belongs to Shell, survives leaving a hot region, and

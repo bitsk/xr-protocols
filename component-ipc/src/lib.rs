@@ -12,6 +12,11 @@ use std::{
     path::Path,
 };
 
+mod aether;
+pub use aether::*;
+mod cognitive;
+pub use cognitive::*;
+pub mod contrast;
 mod dmabuf;
 pub use dmabuf::*;
 use xr_protocols::{CAPABILITIES, MAX_METADATA, MAX_PACKET_FDS, Role};
@@ -132,6 +137,12 @@ impl SeqPacket {
         Ok(n > 0)
     }
     pub fn send(&self, message: &Value, fds: &[BorrowedFd<'_>]) -> Result<()> {
+        self.send_packet(message, fds, false)
+    }
+    pub fn send_nowait(&self, message: &Value) -> Result<()> {
+        self.send_packet(message, &[], true)
+    }
+    fn send_packet(&self, message: &Value, fds: &[BorrowedFd<'_>], nowait: bool) -> Result<()> {
         let data = serde_json::to_vec(message)?;
         ensure!(
             data.len() <= MAX_METADATA && fds.len() <= MAX_PACKET_FDS,
@@ -162,24 +173,27 @@ impl SeqPacket {
                 }
             }
         }
-        // Bound a stalled peer without making the render loop wait indefinitely.
-        let timeout = libc::timeval {
-            tv_sec: 0,
-            tv_usec: 20000,
-        };
-        let configured = unsafe {
-            libc::setsockopt(
-                self.fd.as_raw_fd(),
-                libc::SOL_SOCKET,
-                libc::SO_SNDTIMEO,
-                &timeout as *const _ as *const _,
-                mem::size_of_val(&timeout) as _,
-            )
-        };
-        if configured < 0 {
-            return Err(io::Error::last_os_error().into());
+        if !nowait {
+            // Bound a stalled peer without making the render loop wait indefinitely.
+            let timeout = libc::timeval {
+                tv_sec: 0,
+                tv_usec: 20000,
+            };
+            let configured = unsafe {
+                libc::setsockopt(
+                    self.fd.as_raw_fd(),
+                    libc::SOL_SOCKET,
+                    libc::SO_SNDTIMEO,
+                    &timeout as *const _ as *const _,
+                    mem::size_of_val(&timeout) as _,
+                )
+            };
+            if configured < 0 {
+                return Err(io::Error::last_os_error().into());
+            }
         }
-        let n = unsafe { libc::sendmsg(self.fd.as_raw_fd(), &hdr, libc::MSG_NOSIGNAL) };
+        let flags = libc::MSG_NOSIGNAL | if nowait { libc::MSG_DONTWAIT } else { 0 };
+        let n = unsafe { libc::sendmsg(self.fd.as_raw_fd(), &hdr, flags) };
         if n < 0 {
             return Err(io::Error::last_os_error().into());
         }
@@ -245,8 +259,17 @@ impl AsFd for Client {
 
 impl Client {
     pub fn connect(path: &Path, endpoint: &str, role: Role, required: &[&str]) -> Result<Self> {
+        Self::connect_capabilities(path, endpoint, role, required, CAPABILITIES)
+    }
+    pub fn connect_capabilities(
+        path: &Path,
+        endpoint: &str,
+        role: Role,
+        required: &[&str],
+        optional: &[&str],
+    ) -> Result<Self> {
         let socket = SeqPacket::connect(path)?;
-        socket.send(&json!({"type":"Hello","request_id":"1","payload":{"protocol_major":2,"protocol_minor":0,"endpoint":endpoint,"role":role.name(),"required_capabilities":required,"optional_capabilities":CAPABILITIES}}),&[])?;
+        socket.send(&json!({"type":"Hello","request_id":"1","payload":{"protocol_major":2,"protocol_minor":0,"endpoint":endpoint,"role":role.name(),"required_capabilities":required,"optional_capabilities":optional}}),&[])?;
         let packet = socket
             .recv(5000)?
             .context("component handshake timed out")?;
