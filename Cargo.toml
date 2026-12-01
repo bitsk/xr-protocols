@@ -1,0 +1,3 @@
+[workspace]
+members = ["protocols", "component-ipc", "app-sdk"]
+resolver = "2"
