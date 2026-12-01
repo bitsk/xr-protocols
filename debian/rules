@@ -1,0 +1,8 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --buildsystem=none
+
+override_dh_install:
+	dh_install
+	sed -i 's|path = "../protocols"|path = "../xr-protocols-1.0.0"|' debian/librust-xr-component-ipc-dev/usr/share/cargo/registry/xr-component-ipc-1.0.0/Cargo.toml
