@@ -127,6 +127,12 @@ impl SeqPacket {
         Ok(Some(socket))
     }
     pub fn peer_uid(&self) -> Result<u32> {
+        Ok(self.peer_credentials()?.uid)
+    }
+    pub fn peer_pid(&self) -> Result<libc::pid_t> {
+        Ok(self.peer_credentials()?.pid)
+    }
+    fn peer_credentials(&self) -> Result<libc::ucred> {
         let mut cred: libc::ucred = unsafe { mem::zeroed() };
         let mut len = mem::size_of_val(&cred) as libc::socklen_t;
         if unsafe {
@@ -141,7 +147,7 @@ impl SeqPacket {
         {
             return Err(io::Error::last_os_error().into());
         }
-        Ok(cred.uid)
+        Ok(cred)
     }
     pub fn ready(&self, timeout_ms: i32) -> Result<bool> {
         let mut fd = libc::pollfd {

@@ -4,7 +4,7 @@ use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    os::unix::fs::MetadataExt,
+    os::unix::fs::{FileTypeExt, MetadataExt},
     path::{Path, PathBuf},
 };
 
@@ -111,10 +111,49 @@ impl Hand {
     }
 }
 
+fn stream_label(name: &str) -> serde_json::Value {
+    serde_json::json!({"type":"IsolatedReplayEndpoint","stream":name,"authority":"virtual-only"})
+}
+
+/// Verify the kernel socket and its live receiver before writing any virtual input.
+pub fn connect_private(dir: &Path, name: &str) -> Result<crate::SeqPacket> {
+    ensure!(
+        matches!(name, "tracking.sock" | "input.sock" | "control.sock"),
+        "invalid replay socket"
+    );
+    let path = dir.join(name);
+    let before = fs::symlink_metadata(&path)?;
+    ensure!(
+        before.file_type().is_socket()
+            && before.uid() == unsafe { libc::geteuid() }
+            && fs::canonicalize(&path)? == path,
+        "private replay socket required"
+    );
+    let socket = crate::SeqPacket::connect(&path)?;
+    let after = fs::symlink_metadata(&path)?;
+    ensure!(
+        (before.dev(), before.ino()) == (after.dev(), after.ino()),
+        "replay endpoint changed"
+    );
+    let welcome = socket
+        .recv(2500)?
+        .ok_or_else(|| anyhow::anyhow!("replay endpoint did not identify itself"))?;
+    ensure!(
+        welcome.fds.is_empty() && welcome.message == stream_label(name),
+        "wrong replay endpoint"
+    );
+    Ok(socket)
+}
+
+pub fn identify_control(socket: &crate::SeqPacket) -> Result<()> {
+    socket.send_nowait(&stream_label("control.sock"))
+}
+
 /// A single session-user connection per stream. Freshness and sequence are
 /// checked at this boundary. Dropping the owner removes only its socket inode.
 pub struct Receiver<T> {
     path: PathBuf,
+    label: serde_json::Value,
     inode: u64,
     listener: crate::SeqPacket,
     source: Option<crate::SeqPacket>,
@@ -131,6 +170,7 @@ impl<T: serde::de::DeserializeOwned + Copy> Receiver<T> {
         let inode = fs::metadata(&path)?.ino();
         Ok(Self {
             path,
+            label: stream_label(name),
             inode,
             listener,
             source: None,
@@ -139,7 +179,11 @@ impl<T: serde::de::DeserializeOwned + Copy> Receiver<T> {
     }
     pub fn latest(&mut self, now: u64, valid: impl Fn(T) -> bool) -> Result<Option<&Sample<T>>> {
         if self.source.is_none() {
-            self.source = self.listener.accept()?;
+            if let Some(socket) = self.listener.accept()? {
+                if socket.send_nowait(&self.label).is_ok() {
+                    self.source = Some(socket);
+                }
+            }
         }
         if let Some(socket) = &self.source {
             // Limit the work even when a producer sends malformed packets continuously.
