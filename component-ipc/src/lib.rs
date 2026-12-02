@@ -19,6 +19,7 @@ pub use cognitive::*;
 mod widgets;
 pub use widgets::*;
 pub mod contrast;
+pub mod debug_replay;
 mod dmabuf;
 pub use dmabuf::*;
 mod trusted_snapshot;
