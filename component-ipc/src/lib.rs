@@ -16,9 +16,13 @@ mod aether;
 pub use aether::*;
 mod cognitive;
 pub use cognitive::*;
+mod widgets;
+pub use widgets::*;
 pub mod contrast;
 mod dmabuf;
 pub use dmabuf::*;
+mod trusted_snapshot;
+pub use trusted_snapshot::*;
 use xr_protocols::{CAPABILITIES, MAX_METADATA, MAX_PACKET_FDS, Role};
 
 pub struct Packet {
@@ -29,6 +33,20 @@ pub struct SeqPacket {
     fd: OwnedFd,
 }
 impl SeqPacket {
+    pub fn from_connected_fd(fd: OwnedFd) -> Result<Self> {
+        let mut kind: libc::c_int = 0;
+        let mut len = mem::size_of_val(&kind) as libc::socklen_t;
+        if unsafe { libc::getsockopt(
+            fd.as_raw_fd(), libc::SOL_SOCKET, libc::SO_TYPE, (&mut kind as *mut libc::c_int).cast(), &mut len,
+        ) } < 0 {
+            return Err(io::Error::last_os_error()).context("read descriptor socket type");
+        }
+        ensure!(kind == libc::SOCK_SEQPACKET, "expected a Unix seqpacket descriptor");
+        let socket = Self { fd };
+        ensure!(socket.peer_uid()? == unsafe { libc::geteuid() }, "component peer has different uid");
+        Ok(socket)
+    }
+
     fn address(path: &Path) -> Result<(libc::sockaddr_un, libc::socklen_t)> {
         let name = path.as_os_str().as_bytes();
         let mut addr: libc::sockaddr_un = unsafe { mem::zeroed() };
@@ -141,6 +159,9 @@ impl SeqPacket {
     }
     pub fn send_nowait(&self, message: &Value) -> Result<()> {
         self.send_packet(message, &[], true)
+    }
+    pub fn send_fds_nowait(&self, message: &Value, fds: &[BorrowedFd<'_>]) -> Result<()> {
+        self.send_packet(message, fds, true)
     }
     fn send_packet(&self, message: &Value, fds: &[BorrowedFd<'_>], nowait: bool) -> Result<()> {
         let data = serde_json::to_vec(message)?;

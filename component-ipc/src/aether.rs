@@ -13,6 +13,22 @@ pub enum AetherPreset {
 }
 
 impl AetherPreset {
+    pub const ALL: [Self; 5] = [
+        Self::Qingkong,
+        Self::Liuxia,
+        Self::Xingye,
+        Self::Lingtou,
+        Self::Jingtou,
+    ];
+
+    /// Cover image installed by the immutable theme packages.
+    pub fn cover_path(self) -> std::path::PathBuf {
+        let directory = self.id().trim_start_matches("aether.");
+        std::path::Path::new("/usr/share/xr/environments")
+            .join(directory)
+            .join("cover.png")
+    }
+
     pub const fn id(self) -> &'static str {
         match self {
             Self::Qingkong => "aether.qingkong",

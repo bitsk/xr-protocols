@@ -27,6 +27,7 @@ pub const CAPABILITIES: &[&str] = &[
     "scene.semantic-tap.v1",
     "scene.cognitive-transaction.v1",
     "scene.cognitive-widget.v1",
+    "trusted-snapshot.v1",
     "companion.v1",
     "aether.v1",
 ];
@@ -37,6 +38,8 @@ pub enum Role {
     SpatialApplet,
     SurfaceProvider,
     CognitiveAgent,
+    /// Assigned to the compositor-owned confirmation panel. No public Hello can request it.
+    ProtectedPanelShell,
 }
 
 impl Role {
@@ -46,6 +49,7 @@ impl Role {
             Self::SpatialApplet => "spatial_applet",
             Self::SurfaceProvider => "surface_provider",
             Self::CognitiveAgent => "cognitive_agent",
+            Self::ProtectedPanelShell => "xr-panel-shell",
         }
     }
 
@@ -69,6 +73,7 @@ impl Role {
                     | "scene.semantic-tap.v1"
                     | "scene.cognitive-transaction.v1"
                     | "scene.cognitive-widget.v1"
+                    | "trusted-snapshot.v1"
                     | "companion.v1"
             ),
             Self::SpatialApplet => matches!(
@@ -91,16 +96,21 @@ impl Role {
                     | "dmabuf.syncobj.v1"
                     | "clipboard.v1"
             ),
-            Self::ShellChrome => true,
+            Self::ShellChrome => capability != "trusted-snapshot.v1",
+            Self::ProtectedPanelShell => false,
         }
     }
 }
 pub fn message_capability(kind: &str) -> &'static str {
     match kind {
+        "TrustedSnapshotRequest" | "TrustedSnapshotPending" | "TrustedSnapshotApproved"
+        | "TrustedSnapshotCollect" | "TrustedSnapshotResult" | "TrustedSnapshotCancelled" => {
+            "trusted-snapshot.v1"
+        }
         "CompanionSkin" | "CompanionPresence" | "CompanionApplied" => "companion.v1",
         "GetTopology" | "Topology" => "topology.v1",
         "SubscribeSemanticScene" | "SemanticScene" => "scene.semantic-tap.v1",
-        "CognitiveOrbitCard" | "CognitiveOrbitDelta" | "CognitiveOrbitApplied" => {
+        "CognitiveWidgetSurface" | "CognitiveWidgetDelta" | "CognitiveWidgetApplied" | "CognitiveWidgetAction" | "CognitiveGhost" => {
             "scene.cognitive-widget.v1"
         }
         "CognitiveTransaction"

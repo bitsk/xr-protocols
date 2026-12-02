@@ -28,21 +28,6 @@ pub struct CognitiveTransaction {
     pub theme: Option<AetherTheme>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct CognitiveOrbitCard {
-    pub surface_id: String,
-    pub compact: bool,
-    pub lines: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct CognitiveOrbitDelta {
-    pub surface_id: String,
-    pub updates: Vec<(usize, String)>,
-}
-
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct SemanticFocus {
     pub surface_id: String,

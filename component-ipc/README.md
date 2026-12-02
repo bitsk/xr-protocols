@@ -62,9 +62,13 @@ The M0 contract is implemented by these messages:
   spherical window placements and an optional Aether theme atomically after
   checking live surface identity and display bounds. `SpatialUndo {}` restores
   both parts in the same desktop frame. Success is `CognitiveApplied`.
-- `scene.cognitive-widget.v1`: `CognitiveOrbitCard` places an owned native
-  card with fixed-size text slots. `CognitiveOrbitDelta` replaces existing
-  text slots in place. The WM reclaims the card when its connection closes.
+- `scene.cognitive-widget.v1`: `CognitiveWidgetSurface` declares a typed native
+  widget tree and its data bindings. `CognitiveWidgetDelta` atomically changes
+  the existing data keys without changing their types. `CognitiveGhost` previews
+  a layout of mapped windows. The compositor sends `CognitiveWidgetAction`
+  after resolving an interactive release. Widget surfaces belong to their
+  originating socket and expire on timeout or disconnect.
+
 - `aether.v1`: Shell chrome requests `GetAetherTheme {}` and
   `GetAetherPresets {}` for the active theme and supported preset list.
   `SetAetherPreset` takes an official preset ID. The WM emits
