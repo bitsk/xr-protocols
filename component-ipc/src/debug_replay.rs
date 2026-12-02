@@ -177,6 +177,13 @@ impl<T: serde::de::DeserializeOwned + Copy> Receiver<T> {
             previous: None,
         })
     }
+    /// Wait off the scan/scene thread without spinning when no source exists.
+    pub fn wait(&self, timeout_ms: i32) -> Result<bool> {
+        self.source
+            .as_ref()
+            .unwrap_or(&self.listener)
+            .ready(timeout_ms)
+    }
     pub fn latest(&mut self, now: u64, valid: impl Fn(T) -> bool) -> Result<Option<&Sample<T>>> {
         if self.source.is_none() {
             if let Some(socket) = self.listener.accept()? {
@@ -187,7 +194,7 @@ impl<T: serde::de::DeserializeOwned + Copy> Receiver<T> {
         }
         if let Some(socket) = &self.source {
             // Limit the work even when a producer sends malformed packets continuously.
-            for _ in 0..40 {
+            for _ in 0..256 {
                 let packet = match socket.recv(0) {
                     Ok(Some(p)) => p,
                     Ok(None) => break,
