@@ -89,6 +89,10 @@ impl DmabufImage {
 pub struct DmabufFrame {
     #[serde(flatten)]
     pub image: DmabufImage,
+    /// Fully opaque base-texel cells in buffer coordinates, row-major 8 by 8.
+    /// The producer's proof belongs only to this committed image.
+    #[serde(default)]
+    pub opaque_cells: [u32; 2],
     pub acquire: TimelinePoint,
     pub release: TimelinePoint,
 }
@@ -140,7 +144,7 @@ mod tests {
             assert!(fd >= 0);
             unsafe { OwnedFd::from_raw_fd(fd) }
         });
-        let payload = json!({"width_px":64,"height_px":32,"fourcc":1,"modifier":7,"planes":[{"index":0,"fd_index":0,"stride":256,"offset":0},{"index":1,"fd_index":0,"stride":64,"offset":8192}],"acquire":{"fd_index":1,"point":7},"release":{"fd_index":2,"point":11}});
+        let payload = json!({"opaque_cells":[123,456],"width_px":64,"height_px":32,"fourcc":1,"modifier":7,"planes":[{"index":0,"fd_index":0,"stride":256,"offset":0},{"index":1,"fd_index":0,"stride":64,"offset":8192}],"acquire":{"fd_index":1,"point":7},"release":{"fd_index":2,"point":11}});
         tx.send(&payload, &fds.each_ref().map(AsFd::as_fd)).unwrap();
         drop(fds);
         let packet = rx.recv(100).unwrap().unwrap();
@@ -153,6 +157,7 @@ mod tests {
             }],
         };
         let frame = DmabufFrame::from_packet(&packet.message, packet.fds, &fb).unwrap();
+        assert_eq!(frame.opaque_cells, [123,456]);
         for (fd, expected) in frame.image.fds.iter().zip([17u64, 23, 41]) {
             let mut value = 0u64;
             assert_eq!(
