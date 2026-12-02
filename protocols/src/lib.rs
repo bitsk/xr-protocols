@@ -121,7 +121,7 @@ pub fn message_capability(kind: &str) -> &'static str {
         | "CognitiveApplied"
         | "GetCognitiveView"
         | "CognitiveView" => "scene.cognitive-transaction.v1",
-        "GetAetherTheme" | "AetherTheme" | "AetherThemeChanged" | "GetAetherPresets"
+        "GetAetherTheme" | "AetherTheme" | "AetherThemeChanged" | "AetherColorScheme" | "GetAetherPresets"
         | "AetherPresets" | "SetAetherPreset" => "aether.v1",
         "GetSnapshot" | "Snapshot" | "StateChanged" | "WindowState" | "WindowRemoved"
         | "WindowAccepted" => "snapshot.v1",
