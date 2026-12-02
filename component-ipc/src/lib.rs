@@ -98,6 +98,10 @@ impl SeqPacket {
         Ok(socket)
     }
     pub fn accept(&self) -> Result<Option<Self>> {
+        self.accept_for_uid(unsafe { libc::geteuid() })
+    }
+
+    fn accept_for_uid(&self, owner: u32) -> Result<Option<Self>> {
         if !self.ready(0)? {
             return Ok(None);
         }
@@ -115,10 +119,10 @@ impl SeqPacket {
         let socket = Self {
             fd: unsafe { OwnedFd::from_raw_fd(fd) },
         };
-        ensure!(
-            socket.peer_uid()? == unsafe { libc::geteuid() },
-            "component uid mismatch"
-        );
+        // A failed credential check is local to this accepted socket. Drop it before Hello.
+        if socket.peer_uid().ok() != Some(owner) {
+            return Ok(None);
+        }
         Ok(Some(socket))
     }
     pub fn peer_uid(&self) -> Result<u32> {
@@ -452,6 +456,23 @@ pub unsafe fn sealed_snapshot(
         return Err(io::Error::last_os_error().into());
     }
     Ok(fd)
+}
+
+#[cfg(test)]
+mod listener_tests {
+    use super::*;
+
+    #[test]
+    fn refusing_a_peer_leaves_the_listener_available() {
+        let path = std::env::temp_dir().join(format!("xr-accept-{}.sock", std::process::id()));
+        let listener = SeqPacket::listen(&path).unwrap();
+        let _first = SeqPacket::connect(&path).unwrap();
+        let uid = unsafe { libc::geteuid() };
+        assert!(listener.accept_for_uid(uid.wrapping_add(1)).unwrap().is_none());
+        let _second = SeqPacket::connect(&path).unwrap();
+        assert_eq!(listener.accept().unwrap().unwrap().peer_uid().unwrap(), uid);
+        std::fs::remove_file(path).unwrap();
+    }
 }
 
 #[cfg(test)]
