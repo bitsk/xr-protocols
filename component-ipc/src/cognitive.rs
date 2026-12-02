@@ -30,6 +30,8 @@ pub struct CognitiveTransaction {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct SemanticFocus {
+    #[serde(default)]
+    pub fullscreen: bool,
     pub surface_id: String,
     pub app_id: Option<String>,
     pub title: Option<String>,
