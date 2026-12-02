@@ -30,6 +30,7 @@ pub const CAPABILITIES: &[&str] = &[
     "trusted-snapshot.v1",
     "companion.v1",
     "aether.v1",
+    "settings.v1",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +109,8 @@ pub fn message_capability(kind: &str) -> &'static str {
             "trusted-snapshot.v1"
         }
         "CompanionSkin" | "CompanionPresence" | "CompanionApplied" => "companion.v1",
+        "GetSpatialSettings" | "SpatialSettings" | "ApplySavedAether" | "SetSnapshotAccess"
+        | "SetCompanionConvergence" => "settings.v1",
         "GetTopology" | "Topology" => "topology.v1",
         "SubscribeSemanticScene" | "SemanticScene" => "scene.semantic-tap.v1",
         "CognitiveWidgetSurface" | "CognitiveWidgetDelta" | "CognitiveWidgetApplied" | "CognitiveWidgetAction" | "CognitiveGhost" => {
