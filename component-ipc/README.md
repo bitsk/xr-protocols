@@ -112,6 +112,8 @@ The implementation also defines these explicit extensions:
   `move` intent records a one-window transaction. `WindowIntent{"intent":"undo"}`
   restores the previous placements together, including interrupted animations.
   Grabbing or removing a member retires its transactions.
+- A wireless compositor publishes its measured `DeviceCapabilityProfile` in `Welcome`, in spatial settings and on changes. FOV is in degrees, display refresh is in Hz when queried from the runtime, and predicted display period is in nanoseconds.
+- `window.v1` sends `SpatialAppletReady{pid,endpoint}` to the surface provider when the applet first publishes nodes. The PID comes from the component socket credentials and identifies the launched process.
 - `window.v1`: `WindowIntent{intent:launch|focus|close|resize|move,...}` uses
   installed desktop IDs or existing surface keys, never shell commands.
   Launch/resize/close go to the window service. Its `RequestResult` echoes

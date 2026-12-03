@@ -131,7 +131,9 @@ pub fn message_capability(kind: &str) -> &'static str {
         "ShmBufferCommit" | "BufferRelease" => "shm.damage.v1",
         "DmabufImport" | "DmabufImportResult" | "DmabufBufferCommit" => "dmabuf.syncobj.v1",
         "FocusChanged" | "FocusApplied" | "SurfaceInput" | "SurfaceInputCancelled" => "focus.v1",
-        "WindowIntent" | "RequestResult" | "ApplicationFeedback" => "window.v1",
+        "WindowIntent" | "RequestResult" | "ApplicationFeedback" | "SpatialAppletReady" => {
+            "window.v1"
+        }
         "TaskbarIntent" | "TaskbarApplied" => "taskbar.v1",
         "ComponentIntent" | "ComponentCommand" | "SystemState" | "TextCommit" | "KeyIntent" => {
             "system.v1"

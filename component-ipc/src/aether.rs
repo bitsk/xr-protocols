@@ -24,9 +24,16 @@ impl AetherPreset {
     /// Cover image installed by the immutable theme packages.
     pub fn cover_path(self) -> std::path::PathBuf {
         let directory = self.id().trim_start_matches("aether.");
-        std::path::Path::new("/usr/share/xr/environments")
+        let dirs = std::env::var_os("XDG_DATA_DIRS")
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        let asset = std::path::Path::new("xr/environments")
             .join(directory)
-            .join("cover.png")
+            .join("cover.png");
+        std::env::split_paths(&dirs)
+            .filter(|root| root.is_absolute())
+            .map(|root| root.join(&asset))
+            .find(|path| path.is_file())
+            .unwrap_or_else(|| std::path::Path::new("/usr/share").join(asset))
     }
 
     pub const fn id(self) -> &'static str {
