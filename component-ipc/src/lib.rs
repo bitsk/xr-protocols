@@ -327,9 +327,44 @@ impl Client {
     }
 }
 
+pub use xr_protocols::PANEL_WINDOW_CONTROLS;
+
+/// Typed owner-local navigation, published atomically with its root surface.
+/// Paths contain page identifiers only, never labels, account data or text input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PanelLayer {
+    Task,
+    Quick,
+    Popover,
+    Keyboard,
+    Notice,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PanelRoute {
+    pub layer: PanelLayer,
+    pub path: Vec<String>,
+    pub modal: bool,
+}
+
+impl PanelRoute {
+    pub fn new(layer: PanelLayer, path: &[&str], modal: bool) -> Self {
+        Self { layer, path: path.iter().map(|s| (*s).into()).collect(), modal }
+    }
+
+    /// A delayed Back for a page which has already changed must never pop its parent.
+    pub fn accepts(&self, command: &Value) -> bool {
+        command.get("route").is_none_or(|route| *route == json!(self))
+    }
+}
+
 /// All rectangles are component-local logical pixels, +X right and +Y down.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Node {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub navigation: Option<PanelRoute>,
     pub node_id: String,
     #[serde(default = "root_id")]
     pub parent_id: String,

@@ -181,3 +181,28 @@ its logical layout. Shell owns pose, size, curve and capture, and routes no
 client input for those gestures. The close action sends the owning component
 `ComponentCommand {panel, intent: "hide"}`. The frame survives scene refreshes
 while the Group is present and resets on removal or recenter.
+
+### Managed spatial navigation
+
+`Welcome.host_keyboard_pointer` reports an attached host input seat. Combine it
+with the available controller and system services, without inferring a device
+model or layout from the CPU architecture.
+
+A visible, enabled head-horizon root with the panel control action publishes
+`navigation` in its scene transaction. Its `layer` is `task`, `quick`, `popover`,
+`keyboard` or `notice`. The `path` holds up to eight stable child page IDs and
+`modal` marks one in-place confirmation. Keep the root ID, action, logical and
+physical sizes fixed until the task closes. Never put secrets or user text in IDs.
+Only ShellChrome owns quick panels and only system_ui owns the keyboard.
+
+HyperSpace sends `ComponentCommand` with the panel, intent and committed route.
+A child or confirmation receives `back`, a root receives `hide`. Check
+`PanelRoute::accepts` before changing pages so a delayed event cannot pop the
+next page. Notices never consume Back. Surface focus and trusted approval remain
+under the compositor's control.
+
+For a spatial applet, the first committed managed task is its mapped window.
+The WM sends `AppletMapped` on `window.v1` to the surface provider with the
+endpoint as `app_id` and the peer credential `pid`. Complete only a pending
+launch with that desktop basename and child PID. A repeated launch of a
+mapped task selects its existing panel.
